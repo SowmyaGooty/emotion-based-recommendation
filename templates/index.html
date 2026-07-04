@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Emotion-Based Music Recommendation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px;
+            background: rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        header h1 { font-size: 2.2rem; margin-bottom: 8px; }
+        header p { color: #aaa; font-size: 1rem; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .card h2 { margin-bottom: 16px; font-size: 1.2rem; color: #e0e0e0; }
+
+        #video-feed {
+            width: 100%;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .emotion-display {
+            text-align: center;
+            padding: 20px;
+            margin: 16px 0;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+        .emotion-display .emoji { font-size: 3rem; }
+        .emotion-display .emotion-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 8px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .emotion-display .emotion-desc { color: #aaa; font-size: 0.9rem; }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin: 8px 0;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .emotion-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 16px 0;
+        }
+        .emotion-btn {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: white;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .emotion-btn:hover { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+        .emotion-btn.active { border-color: #667eea; background: rgba(102,126,234,0.2); }
+
+        .tracks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .track-card {
+            background: rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s;
+        }
+        .track-card:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+
+        .track-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .track-info { flex: 1; min-width: 0; }
+        .track-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .track-artist { color: #aaa; font-size: 0.8rem; margin: 2px 0; }
+
+        .track-actions { display: flex; gap: 8px; margin-top: 6px; }
+        .track-actions a {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            text-decoration: none;
+            background: #1DB954;
+            color: white;
+        }
+
+        audio { width: 100%; margin-top: 6px; height: 28px; }
+
+        .image-upload { margin-top: 16px; }
+        .image-upload input[type="file"] { display: none; }
+        .upload-label {
+            display: block;
+            padding: 12px;
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-label:hover { border-color: #667eea; }
+
+        .loading { text-align: center; padding: 40px; color: #aaa; }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎵 Emotion-Based Music Recommendation</h1>
+    <p>Your facial emotion detects the perfect music for your mood</p>
+</header>
+
+<div class="container">
+    <div class="main-grid">
+
+        <!-- Left: Camera & Emotion -->
+        <div>
+            <div class="card">
+                <h2>📡 Live Emotion Detection</h2>
+                <img id="video-feed" src="/video_feed" alt="Camera Feed">
+
+                <div class="emotion-display" id="emotion-display">
+                    <div class="emoji" id="emotion-emoji">😐</div>
+                    <div class="emotion-name" id="emotion-name">Detecting...</div>
+                    <div class="emotion-desc" id="emotion-desc">Look at the camera</div>
+                </div>
+
+                <button class="btn btn-primary" onclick="getRecommendations()">
+                    🎵 Get Music Recommendations
+                </button>
+
+                <div class="image-upload">
+                    <label class="upload-label" for="image-upload">
+                        📷 Or upload an image to detect emotion
+                    </label>
+                    <input type="file" id="image-upload" accept="image/*"
+                           onchange="detectFromImage(this)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Manual Emotion Selection -->
+        <div>
+            <div class="card">
+                <h2>🎭 Select Emotion Manually</h2>
+                <p style="color:#aaa; margin-bottom:16px; font-size:0.9rem;">
+                    Click any emotion to get music recommendations instantly!
+                </p>
+
+                <div class="emotion-buttons">
+                    {% for emotion, info in emotions.items() %}
+                    <div class="emotion-btn" onclick="selectEmotion('{{ emotion }}')">
+                        <div style="font-size:1.5rem">{{ info.emoji }}</div>
+                        <div>{{ emotion.capitalize() }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="card" style="margin-top:16px; background:rgba(0,0,0,0.2)">
+                    <h2>📊 How It Works</h2>
+                    <p style="color:#aaa; font-size:0.9rem; line-height:1.6">
+                        1. 📷 Your webcam detects your facial expression<br>
+                        2. 🧠 DeepFace AI identifies your emotion<br>
+                        3. 🎵 Spotify API finds matching music<br>
+                        4. 🎧 Enjoy your personalized playlist!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Music Recommendations -->
+    <div id="recommendations-section" style="display:none">
+        <div class="section-title" id="rec-title">🎵 Recommended Tracks</div>
+        <div class="tracks-grid" id="tracks-container"></div>
+    </div>
+
+    <div class="loading" id="loading" style="display:none">
+        <div class="spinner"></div>
+        <p>Finding perfect music for your mood...</p>
+    </div>
+</div>
+
+<script>
+    // Poll for current emotion every 2 seconds
+    setInterval(updateEmotion, 2000);
+
+    function updateEmotion() {
+        fetch('/get_emotion')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('emotion-emoji').textContent = data.emoji;
+                document.getElementById('emotion-name').textContent = data.emotion;
+                document.getElementById('emotion-desc').textContent = data.description;
+                document.getElementById('emotion-display').style.borderLeft =
+                    `4px solid ${data.color}`;
+            });
+    }
+
+    function getRecommendations() {
+        fetch('/get_emotion')
+            .then(r => r.json())
+            .then(data => fetchTracks(data.emotion));
+    }
+
+    function selectEmotion(emotion) {
+        document.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('active'));
+        event.target.closest('.emotion-btn').classList.add('active');
+        fetchTracks(emotion);
+    }
+
+    function fetchTracks(emotion) {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('recommendations-section').style.display = 'none';
+
+        fetch(`/get_recommendations?emotion=${emotion}`)
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('recommendations-section').style.display = 'block';
+                document.getElementById('rec-title').textContent =
+                    `${data.music_info.emoji} Music for ${emotion.charAt(0).toUpperCase() + emotion.slice(1)} Mood`;
+
+                const container = document.getElementById('tracks-container');
+                container.innerHTML = '';
+
+                if (data.tracks.length === 0) {
+                    container.innerHTML = '<p style="color:#aaa">No tracks found. Check Spotify credentials.</p>';
+                    return;
+                }
+
+                data.tracks.forEach(track => {
+                    const mins = Math.floor(track.duration / 60);
+                    const secs = track.duration % 60;
+                    const duration = `${mins}:${secs.toString().padStart(2,'0')}`;
+
+                    container.innerHTML += `
+                        <div class="track-card">
+                            <img class="track-image"
+                                 src="${track.image || 'https://via.placeholder.com/60'}"
+                                 alt="${track.name}">
+                            <div class="track-info">
+                                <div class="track-name">${track.name}</div>
+                                <div class="track-artist">${track.artist}</div>
+                                <div style="color:#666; font-size:0.75rem">${duration}</div>
+                                <div class="track-actions">
+                                    <a href="${track.spotify_url}" target="_blank">
+                                        ▶ Open in Spotify
+                                    </a>
+                                </div>
+                                ${track.preview_url ?
+                                    `<audio controls src="${track.preview_url}"></audio>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+    }
+
+    function detectFromImage(input) {
+        if (!input.files[0]) return;
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+
+        document.getElementById('loading').style.display = 'block';
+
+        fetch('/detect_from_image', { method: 'POST', body: formData })
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('emotion-emoji').textContent =
+                    data.music_info.emoji;
+                document.getElementById('emotion-name').textContent = data.emotion;
+                document.getElementById('recommendations-section').style.display = 'block';
+
+                const container = document.getElementById('tracks-container');
+                container.innerHTML = '';
+
+                data.tracks.forEach(track => {
+                    container.innerHTML += `
+                        <div class="track-card">
+                            <img class="track-image"
+                                 src="${track.image || 'https://via.placeholder.com/60'}"
+                                 alt="${track.name}">
+                            <div class="track-info">
+                                <div class="track-name">${track.name}</div>
+                                <div class="track-artist">${track.artist}</div>
+                                <div class="track-actions">
+                                    <a href="${track.spotify_url}" target="_blank">
+                                        ▶ Open in Spotify
+                                    </a>
+                                </div>
+                                ${track.preview_url ?
+                                    `<audio controls src="${track.preview_url}"></audio>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+    }
+
+    // Initial emotion update
+    updateEmotion();
+</script>
+</body>
+</html>
